@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Análisis Termodinámico - Métodos Numéricos</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --primary: #0f172a;
+            --accent: #7c3aed;
+            --math-bg: #eff6ff;
+            --math-border: #3b82f6;
+            --predict-bg: #f0fdf4;
+            --predict-border: #22c55e;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 30px 15px;
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: var(--card-bg);
+            padding: 35px;
+            border-radius: 12px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.03);
+        }
+
+        header { margin-bottom: 30px; border-bottom: 2px solid var(--border-color); padding-bottom: 15px; }
+        h1 { font-size: 26px; color: var(--primary); margin: 0 0 5px 0; }
+        .subtitle { color: var(--text-muted); font-size: 15px; margin: 0; }
+        h2 { font-size: 16px; color: var(--primary); margin: 0 0 15px 0; text-transform: uppercase; letter-spacing: 0.5px; }
+        .section-block { margin-bottom: 35px; }
+
+        input {
+            width: 100%;
+            padding: 9px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 14px;
+        }
+
+        .time-master-section {
+            background-color: #fff7ed;
+            border: 1px solid #f97316;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+        }
+        .time-points-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+        .time-box { background: #ffffff; border: 1px solid #fed7aa; padding: 12px; border-radius: 6px; text-align: center; }
+        .hms-inputs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+        .hms-inputs input { padding: 5px; font-size: 12px; text-align: center; }
+
+        .materials-container { display: flex; flex-direction: column; gap: 20px; }
+        .material-row {
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 20px;
+            background: #fafafa;
+        }
+        .material-row.m1 { border-left: 5px solid #ef4444; }
+        .material-row.m2 { border-left: 5px solid #3b82f6; }
+        .material-row.m3 { border-left: 5px solid #10b981; }
+        
+        .mat-header { display: flex; align-items: center; gap: 15px; margin-bottom: 15px; }
+        .mat-header input { max-width: 250px; font-weight: bold; }
+
+        .temp-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+        .temp-box { background: #ffffff; border: 1px solid var(--border-color); padding: 12px; border-radius: 6px; text-align: center; }
+        .temp-box label { font-size: 12px; font-weight: bold; color: var(--text-muted); display: block; margin-bottom: 8px; }
+
+        .action-button {
+            background-color: var(--accent);
+            color: white;
+            border: none;
+            padding: 14px;
+            font-size: 15px;
+            font-weight: 600;
+            border-radius: 6px;
+            cursor: pointer;
+            width: 100%;
+            transition: background 0.2s;
+        }
+        .action-button:hover { background-color: #6d28d9; }
+
+        .chart-wrapper { padding: 15px; border: 1px solid var(--border-color); border-radius: 8px; height: 420px; margin-top: 20px; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 15px; }
+        th, td { padding: 10px; text-align: center; border-bottom: 1px solid var(--border-color); }
+        th { background-color: #f8fafc; color: #475569; }
+
+        /* Estilos del Módulo de Predicción Verde */
+        .predict-section {
+            background-color: var(--predict-bg);
+            border: 1px solid var(--predict-border);
+            padding: 22px;
+            border-radius: 8px;
+            margin-top: 30px;
+        }
+        .predict-grid { display: grid; grid-template-columns: 1fr 2fr; gap: 25px; align-items: center; }
+        .predict-results { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+        .predict-card {
+            background: white;
+            border: 1px solid #bbf7d0;
+            padding: 12px;
+            border-radius: 6px;
+            text-align: center;
+        }
+        .predict-card .val { font-size: 18px; font-weight: bold; color: #166534; margin-top: 4px; }
+
+        .numerical-note {
+            background-color: var(--math-bg);
+            border-left: 4px solid var(--math-border);
+            padding: 20px;
+            border-radius: 0 8px 8px 0;
+            font-size: 13.5px;
+            color: #1e40af;
+            margin-top: 25px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Ajuste de Ensayo mediante Métodos Numéricos</h1>
+        <p class="subtitle">Aproximación de Euler y Optimización Numérica de $\kappa$ mediante Mínimos Cuadrados</p>
+    </header>
+
+    <!-- Parámetros del Simulador -->
+    <div class="section-block" style="background: #f1f5f9; padding: 20px; border-radius: 8px; display: flex; gap: 20px;">
+        <div style="flex: 1;">
+            <label style="font-weight: 600;">Temperatura Ambiente ($T_{amb}$ °C):</label>
+            <input type="number" id="t_amb" value="20" step="0.1">
+        </div>
+        <div style="flex: 1;">
+            <label style="font-weight: 600;">Paso de Integración de Euler ($\Delta t$ en segundos):</label>
+            <input type="number" id="step_euler" value="1" min="0.1" max="10" step="0.1">
+        </div>
+    </div>
+
+    <!-- Cronograma Experimental -->
+    <div class="time-master-section">
+        <h2>Cronograma de Muestreo (Tiempos Reales)</h2>
+        <div class="time-points-grid">
+            <script>
+                for (let p = 0; p <= 4; p++) {
+                    let esT0 = (p === 0);
+                    document.write(`
+                        <div class="time-box">
+                            <div style="font-weight: bold; color: #c2410c; margin-bottom: 8px;">Punto $t_{${p}}$</div>
+                            <div class="hms-inputs">
+                                <input type="number" id="global_h_${p}" placeholder="h" value="0" ${esT0 ? 'disabled' : ''}>
+                                <input type="number" id="global_m_${p}" placeholder="m" value="${esT0 ? '0' : (p*2)}" ${esT0 ? 'disabled' : ''}>
+                                <input type="number" id="global_s_${p}" placeholder="s" value="0" ${esT0 ? 'disabled' : ''}>
+                            </div>
+                        </div>
+                    `);
+                }
+            </script>
+        </div>
+    </div>
+
+    <!-- Temperaturas por Material -->
+    <div class="section-block">
+        <h2>Temperaturas Registradas en Laboratorio</h2>
+        <div class="materials-container">
+            <script>
+                const nombres = ["Cobre", "Aluminio", "Plástico"];
+                const tempsDefecto = [
+                    [80, 60, 46, 37, 31],
+                    [80, 66, 55, 47, 40],
+                    [80, 75, 70, 66, 62]
+                ];
+
+                for (let m = 1; m <= 3; m++) {
+                    document.write(`
+                        <div class="material-row m${m}">
+                            <div class="mat-header">
+                                <label>Objeto ${m}:</label>
+                                <input type="text" id="mat_${m}_name" value="${nombres[m-1]}">
+                            </div>
+                            <div class="temp-grid">
+                    `);
+                    for (let p = 0; p <= 4; p++) {
+                        document.write(`
+                            <div class="temp-box">
+                                <label>Temp $t_{${p}}$ (°C)</label>
+                                <input type="number" id="m${m}_temp_${p}" value="${tempsDefecto[m-1][p]}" step="0.1">
+                            </div>
+                        `);
+                    }
+                    document.write(`</div></div>`);
+                }
+            </script>
+        </div>
+    </div>
+
+    <button class="action-button" onclick="ejecutarAnalisisNumerico()">Resolver mediante Métodos Numéricos</button>
+
+    <!-- Gráfico Computacional -->
+    <div class="chart-wrapper">
+        <canvas id="graficaNumerica"></canvas>
+    </div>
+
+    <!-- Tabla de resultados -->
+    <div class="section-block">
+        <h2>Resultados del Ajuste Numérico</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Material</th>
+                    <th>$\kappa$ Ajustada Numéricamente ($s^{-1}$)</th>
+                    <th>Error Cuadrático de Ajuste (MSE)</th>
+                    <th>Método de Integración</th>
+                </tr>
+            </thead>
+            <tbody id="tablaResultados">
+                <tr><td colspan="4" style="color: var(--text-muted); padding: 20px;">Presione el botón para inicializar los algoritmos iterativos.</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- NUEVO: Módulo Verde de Predicción por Métodos Numéricos -->
+    <div class="predict-section">
+        <h2 style="color: #15803d; margin-bottom: 10px;">Simulador de Temperatura Instantánea (Integración de Euler Continua)</h2>
+        <div class="predict-grid">
+            <div>
+                <label style="font-weight: bold; font-size: 13px; display: block; margin-bottom: 5px;">Tiempo objetivo a evaluar:</label>
+                <div class="hms-inputs">
+                    <input type="number" id="p_h" value="0" min="0" oninput="calcularPrediccionNumerica()">
+                    <input type="number" id="p_m" value="10" min="0" oninput="calcularPrediccionNumerica()">
+                    <input type="number" id="p_s" value="0" min="0" oninput="calcularPrediccionNumerica()">
+                </div>
+                <small style="color: var(--text-muted); display: block; margin-top: 5px;">Ajusta las horas, minutos o segundos para resolver la aproximación paso a paso.</small>
+            </div>
+            <div class="predict-results">
+                <div class="predict-card">
+                    <div id="p_lbl_1" style="font-size: 12px; font-weight: bold; color: var(--text-muted);">Objeto 1</div>
+                    <div class="val" id="p_val_1">-- °C</div>
+                </div>
+                <div class="predict-card">
+                    <div id="p_lbl_2" style="font-size: 12px; font-weight: bold; color: var(--text-muted);">Objeto 2</div>
+                    <div class="val" id="p_val_2">-- °C</div>
+                </div>
+                <div class="predict-card">
+                    <div id="p_lbl_3" style="font-size: 12px; font-weight: bold; color: var(--text-muted);">Objeto 3</div>
+                    <div class="val" id="p_val_3">-- °C</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="numerical-note">
+        <strong>Explicación del Motor Numérico Interno:</strong><br>
+        1. <strong>Simulación (Euler):</strong> El programa no utiliza funciones exponenciales. Resuelve la ecuación diferencial paso a paso sumando la aproximación local de la pendiente térmica en cada intervalo $\Delta t$.<br>
+        2. <strong>Optimización Numérica:</strong> El software ejecuta un bucle iterativo que evalúa un espectro de constantes $\kappa$ posibles. Para cada una, simula el enfriamiento completo y mide la distancia cuadrática con respecto a tus puntos reales. La $\kappa$ seleccionada es aquella que ofrece la desviación mínima absoluta.<br>
+        3. <strong>Predicción de Tiempo Determinado:</strong> El módulo verde no usa una fórmula matemática directa para "viajar en el tiempo". Toma el $\kappa$ óptimo calculado, la temperatura inicial ($T_0$) y corre un ciclo iterativo de Euler desde el segundo 0 hasta el segundo deseado para aproximar numéricamente el valor final.
+    </div>
+</div>
+
+<script>
+    const ctx = document.getElementById('graficaNumerica').getContext('2d');
+    const colores = ['#ef4444', '#3b82f6', '#10b981'];
+    
+    // Variables globales para guardar las k óptimas y las T0 de cada material
+    let kappasOptimas = [0, 0, 0];
+    let temperaturasIniciales = [80, 80, 80];
+
+    let miGrafico = new Chart(ctx, {
+        type: 'line',
+        data: { datasets: [] },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                x: { type: 'linear', title: { display: true, text: 'Tiempo (segundos)', font: { weight: 'bold' } } },
+                y: { title: { display: true, text: 'Temperatura (°C)', font: { weight: 'bold' } } }
+            }
+        }
+    });
+
+    function obtenerSegundos(p) {
+        const h = parseFloat(document.getElementById(`global_h_${p}`).value) || 0;
+        const min = parseFloat(document.getElementById(`global_m_${p}`).value) || 0;
+        const seg = parseFloat(document.getElementById(`global_s_${p}`).value) || 0;
+        return (h * 3600) + (min * 60) + seg;
+    }
+
+    // Algoritmo de integración numérica de Euler
+    function simularEnfriamientoEuler(T0, tAmb, kappa, tiempoMax, dt) {
+        let trayectoria = [{ x: 0, y: T0 }];
+        let T_actual = T0;
+        let t_actual = 0;
+
+        while (t_actual < tiempoMax) {
+            let dT = -kappa * (T_actual - tAmb);
+            T_actual = T_actual + dT * dt;
+            t_actual = t_actual + dt;
+            trayectoria.push({ x: parseFloat(t_actual.toFixed(1)), y: parseFloat(T_actual.toFixed(3)) });
+        }
+        return trayectoria;
+    }
+
+    // Función de costo numérica para evaluar qué tan buena es una kappa
+    function calcularErrorKappa(kappa, puntosReales, T0, tAmb, dt) {
+        const tiempoMax = puntosReales[puntosReales.length - 1].t;
+        const curvaSimulada = simularEnfriamientoEuler(T0, tAmb, kappa, tiempoMax, dt);
+        
+        let sumaErrorCuadratico = 0;
+
+        puntosReales.forEach(punto => {
+            let coincidencia = curvaSimulada.find(p => Math.abs(p.x - punto.t) < (dt * 0.99)) || curvaSimulada[curvaSimulada.length - 1];
+            let diferencia = coincidencia.y - punto.T;
+            sumaErrorCuadratico += diferencia * diferencia;
+        });
+
+        return sumaErrorCuadratico / puntosReales.length;
+    }
+
+    function ejecutarAnalisisNumerico() {
+        const tAmb = parseFloat(document.getElementById('t_amb').value);
+        const dt = parseFloat(document.getElementById('step_euler').value);
+
+        let tiempos = [];
+        for (let p = 0; p <= 4; p++) {
+            tiempos.push(obtenerSegundos(p));
+        }
+        const tiempoMax = tiempos[4];
+
+        miGrafico.data.datasets = [];
+        const tbody = document.getElementById('tablaResultados');
+        tbody.innerHTML = '';
+
+        for (let m = 1; m <= 3; m++) {
+            const nombreMat = document.getElementById(`mat_${m}_name`).value;
+            document.getElementById(`p_lbl_${m}`).innerText = nombreMat;
+            
+            let puntosReales = [];
+            for (let p = 0; p <= 4; p++) {
+                puntosReales.push({
+                    t: tiempos[p],
+                    T: parseFloat(document.getElementById(`m${m}_temp_${p}`).value)
+                });
+            }
+
+            const T0 = puntosReales[0].T;
+            temperaturasIniciales[m-1] = T0; // Guardar T0 global
+
+            // Optimización numérica por barrido
+            let mejorKappa = 0;
+            let menorError = Infinity;
+
+            for (let k_prueba = 0.00001; k_prueba <= 0.05; k_prueba += 0.00005) {
+                let error = calcularErrorKappa(k_prueba, puntosReales, T0, tAmb, dt);
+                if (error < menorError) {
+                    menorError = error;
+                    mejorKappa = k_prueba;
+                }
+            }
+
+            kappasOptimas[m-1] = mejorKappa; // Guardar la kappa ganadora global
+
+            const trayectoriaGanadora = simularEnfriamientoEuler(T0, tAmb, mejorKappa, tiempoMax, dt);
+
+            miGrafico.data.datasets.push({
+                label: `${nombreMat} (Muestras Reales)`,
+                data: puntosReales.map(p => ({ x: p.t, y: p.T })),
+                borderColor: colores[m-1],
+                backgroundColor: colores[m-1],
+                pointRadius: 6,
+                showLine: false
+            });
+
+            miGrafico.data.datasets.push({
+                label: `${nombreMat} (Ajuste de Euler Numérico)`,
+                data: trayectoriaGanadora,
+                borderColor: colores[m-1],
+                borderWidth: 2,
+                pointRadius: 0,
+                fill: false,
+                tension: 0
+            });
+
+            const fila = tbody.insertRow();
+            fila.innerHTML = `
+                <td><strong>${nombreMat}</strong></td>
+                <td><code>${mejorKappa.toExponential(4)}</code></td>
+                <td>${menorError.toFixed(5)}</td>
+                <td>Euler Progresivo ($\Delta t = ${dt}s$)</td>
+            `;
+        }
+
+        miGrafico.update();
+        calcularPrediccionNumerica(); // Ejecutar la predicción inicial
+    }
+
+    // NUEVA FUNCIÓN: Resuelve la integración por bloques hasta el tiempo ingresado por el usuario
+    function calcularPrediccionNumerica() {
+        const tAmb = parseFloat(document.getElementById('t_amb').value);
+        const dt = parseFloat(document.getElementById('step_euler').value);
+        
+        // Calcular tiempo solicitado en segundos
+        const ph = parseFloat(document.getElementById('p_h').value) || 0;
+        const pm = parseFloat(document.getElementById('p_m').value) || 0;
+        const ps = parseFloat(document.getElementById('p_s').value) || 0;
+        const tiempoObjetivoSegundos = (ph * 3600) + (pm * 60) + ps;
+
+        for (let m = 1; m <= 3; m++) {
+            const kappa = kappasOptimas[m-1];
+            const T0 = temperaturasIniciales[m-1];
+            
+            if (kappa === 0) {
+                document.getElementById(`p_val_${m}`).innerText = "-- °C";
+                continue;
+            }
+
+            // Ejecutar bucle numérico discreto hasta llegar al segundo objetivo
+            let T_simulada = T0;
+            let t_simulado = 0;
+
+            while (t_simulado < tiempoObjetivoSegundos) {
+                let dT = -kappa * (T_simulada - tAmb);
+                T_simulada = T_simulada + dT * dt;
+                t_simulado += dt;
+            }
+
+            document.getElementById(`p_val_${m}`).innerText = `${T_simulada.toFixed(2)} °C`;
+        }
+    }
+</script>
+
+</body>
+</html>
